@@ -4,8 +4,8 @@ on:
     inputs:
       runner:
         required: false
-        description: "Runner image name (e.g. macos-latest for free CI, or depot-macos-latest for faster paid builds)"
-        default: "macos-latest"
+        description: "Runner image name (depot-macos-latest for fast single-phase builds, or macos-latest for free CI)"
+        default: "depot-macos-latest"
       arches:
         required: false
         type: choice
