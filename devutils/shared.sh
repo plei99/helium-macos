@@ -80,6 +80,11 @@ write_gn_args() {
   printf 'target_cpu = "%s"\n' "$target_cpu" >> "$args"
 
   if [ "$mode" = ci ]; then
+    if [ "${HELIUM_LOW_MEMORY_CI:-0}" = 1 ]; then
+      sed -e 's/^is_official_build=true$/is_official_build=false/' \
+          -e 's/^symbol_level=1$/symbol_level=0/' "$args" > "$args.tmp"
+      mv "$args.tmp" "$args"
+    fi
     if [ -n "${PROD_MACOS_SPECIAL_ENTITLEMENTS_PROFILE_B64:-}" ]; then
       echo 'include_branded_entitlements=true' >> "$args"
     fi
@@ -109,7 +114,7 @@ write_gn_args() {
 
   if [ -n "${HELIUM_PGO_INSTRUMENT:-}" ]; then
     cat "$_main_repo/devutils/pgo/instrument.gn" >> "$args"
-  elif [ "$mode" != dev ] && fetch_pgo_profile "$arch"; then
+  elif [ "$mode" != dev ] && [ "${HELIUM_LOW_MEMORY_CI:-0}" != 1 ] && fetch_pgo_profile "$arch"; then
     echo 'pgo_data_path = "//chrome/build/pgo_profiles/helium.profdata"' >> "$args"
   fi
 }
@@ -143,7 +148,11 @@ helium_build() {
   cd "$_src_dir"
   local SISO_PATH="${SISO_PATH:-$_siso_path}"
   export SISO_PATH
-  local -a command=(python3 "$_depot_tools_dir/autoninja.py" -C "$_out_dir" chrome chromedriver)
+  local -a targets=(chrome chromedriver)
+  if [ "${HELIUM_SKIP_CHROMEDRIVER:-0}" = 1 ]; then
+    targets=(chrome)
+  fi
+  local -a command=(python3 "$_depot_tools_dir/autoninja.py" -C "$_out_dir" "${targets[@]}")
   if [ "${_helium_exec_build:-}" = true ]; then
     exec "${command[@]}" "$@"
   fi

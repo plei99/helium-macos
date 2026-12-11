@@ -4,23 +4,81 @@ on:
     inputs:
       runner:
         required: false
-        description: "Runner image name"
+        description: "Runner image name (e.g. macos-latest for free CI, or depot-macos-latest for faster paid builds)"
         default: "macos-latest"
+      arches:
+        required: false
+        type: choice
+        description: "Target macOS architectures to build"
+        default: "arm64"
+        options:
+          - "arm64"
+          - "arm64+x86_64"
+          - "x86_64"
+      low-memory:
+        required: false
+        type: choice
+        description: "Use low-memory release flags (disables ThinLTO/symbols/PGO for 7 GB macos-latest runners)"
+        default: "auto"
+        options:
+          - "auto"
+          - "true"
+          - "false"
       do-release:
         required: false
         type: boolean
-        description: "Create a release after build is done"
-        default: false
+        description: "Create a GitHub Release with the built .dmg after build is done"
+        default: true
 
 permissions:
   contents: read
 
 jobs:
+  plan:
+    name: Plan build matrix
+    runs-on: ubuntu-latest
+    outputs:
+      arches: ${{ steps.plan.outputs.arches }}
+      include_arm64: ${{ steps.plan.outputs.include_arm64 }}
+      include_x86_64: ${{ steps.plan.outputs.include_x86_64 }}
+      low_memory: ${{ steps.plan.outputs.low_memory }}
+    steps:
+      - id: plan
+        run: |
+          case "${{ inputs.arches }}" in
+            arm64)
+              echo 'arches=["arm64"]' >> "$GITHUB_OUTPUT"
+              echo 'include_arm64=true' >> "$GITHUB_OUTPUT"
+              echo 'include_x86_64=false' >> "$GITHUB_OUTPUT"
+              ;;
+            x86_64)
+              echo 'arches=["x86_64"]' >> "$GITHUB_OUTPUT"
+              echo 'include_arm64=false' >> "$GITHUB_OUTPUT"
+              echo 'include_x86_64=true' >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo 'arches=["arm64","x86_64"]' >> "$GITHUB_OUTPUT"
+              echo 'include_arm64=true' >> "$GITHUB_OUTPUT"
+              echo 'include_x86_64=true' >> "$GITHUB_OUTPUT"
+              ;;
+          esac
+
+          if [ "${{ inputs.low-memory }}" = "true" ]; then
+            echo 'low_memory=true' >> "$GITHUB_OUTPUT"
+          elif [ "${{ inputs.low-memory }}" = "false" ]; then
+            echo 'low_memory=false' >> "$GITHUB_OUTPUT"
+          elif [[ "${{ inputs.runner }}" == depot-* ]]; then
+            echo 'low_memory=false' >> "$GITHUB_OUTPUT"
+          else
+            echo 'low_memory=true' >> "$GITHUB_OUTPUT"
+          fi
+
   build:
+    needs: plan
     name: Build macOS binaries of Helium
     strategy:
       matrix:
-        arch: [arm64, x86_64]
+        arch: ${{ fromJSON(needs.plan.outputs.arches) }}
       fail-fast: true
       max-parallel: 2
     uses: ./.github/workflows/building.yml
@@ -28,9 +86,10 @@ jobs:
     with:
       arch: ${{ matrix.arch }}
       os: ${{ inputs.runner }}
+      low_memory: ${{ needs.plan.outputs.low_memory == 'true' }}
 
   release:
-    needs: build
+    needs: [plan, build]
     name: Release macOS binaries of Helium
     runs-on: ${{ inputs.runner }}
     if: ${{ inputs.do-release }}
@@ -54,31 +113,25 @@ jobs:
         id: bake
         run: ./github_prepare_release.sh | tee -a github_actions_release.log
       - name: Get built x86-64 binary
+        if: ${{ needs.plan.outputs.include_x86_64 == 'true' }}
         uses: actions/download-artifact@v4
         with:
           name: ${{ steps.bake.outputs.x64_file_name }}
       - name: Get built arm64 binary
+        if: ${{ needs.plan.outputs.include_arm64 == 'true' }}
         uses: actions/download-artifact@v4
         with:
           name: ${{ steps.bake.outputs.arm64_file_name }}
       - name: Generate release note
         run: ./github_generate_release_note.sh | tee -a github_actions_release.log
-      - name: List deltas
-        id: list_deltas
-        run: |
-          {
-            echo 'deltas<<EOF'
-            find ./release_asset/ -name '*.delta'
-            echo EOF
-          } >> "$GITHUB_OUTPUT"
       - name: Release Helium binaries
-        uses: imputnet/immutable-release@v1
+        uses: softprops/action-gh-release@v2
         with:
-          tag: ${{ steps.bake.outputs.release_tag_version }}
-          title: ${{ steps.bake.outputs.release_name }}
+          tag_name: ${{ steps.bake.outputs.release_tag_version }}
+          name: Helium Sidebar ${{ steps.bake.outputs.release_name }}
           prerelease: true
-          notes-file: ./github_release_note.md
+          body_path: ./github_release_note.md
           files: |
-            ./release_asset/${{ steps.bake.outputs.arm64_file_name }}
-            ./release_asset/${{ steps.bake.outputs.x64_file_name }}
-            ${{ steps.list_deltas.outputs.deltas }}
+            ./release_asset/*.dmg
+            ./release_asset/*.delta
+            ./*.hashes.md

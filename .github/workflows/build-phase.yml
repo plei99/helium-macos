@@ -20,6 +20,10 @@ on:
         required: false
         type: boolean
         default: false
+      low_memory:
+        required: false
+        type: boolean
+        default: false
     outputs:
       status:
         value: ${{ jobs.build_job.outputs.status }}
@@ -52,6 +56,7 @@ jobs:
           source ./devutils/shared.sh
           configure_build '${{ inputs.arch }}' ci | tee -a github_actions_build_${{ inputs.arch }}.log
         env:
+          HELIUM_LOW_MEMORY_CI: ${{ inputs.low_memory && '1' || '0' }}
           PROD_MACOS_SPARKLE_ED_PUB_KEY: ${{ secrets.PROD_MACOS_SPARKLE_ED_PUB_KEY }}
           PROD_MACOS_SPECIAL_ENTITLEMENTS_PROFILE_B64: ${{ secrets.PROD_MACOS_SPECIAL_ENTITLEMENTS_PROFILE_B64 }}
       - name: Get previous logs
@@ -80,5 +85,7 @@ jobs:
           PROD_MACOS_NOTARIZATION_TEAM_ID: ${{ secrets.PROD_MACOS_NOTARIZATION_TEAM_ID }}
           PROD_MACOS_NOTARIZATION_PWD: ${{ secrets.PROD_MACOS_NOTARIZATION_PWD }}
           PROD_MACOS_SPECIAL_ENTITLEMENTS_PROFILE_B64: ${{ secrets.PROD_MACOS_SPECIAL_ENTITLEMENTS_PROFILE_B64 }}
+          PROD_MACOS_SPARKLE_ED_PUB_KEY: ${{ secrets.PROD_MACOS_SPARKLE_ED_PUB_KEY }}
           EVS_ACCOUNT_NAME: ${{ vars.EVS_ACCOUNT_NAME }}
           EVS_PASSWD: ${{ secrets.EVS_PASSWD }}
+          LOW_MEMORY_CI: ${{ inputs.low_memory && '1' || '0' }}

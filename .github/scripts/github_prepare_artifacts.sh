@@ -19,14 +19,18 @@ if [ -f "$_root_dir/build_finished_$_target_cpu.log" ]; then
 
   xattr -cs out/Default/Helium.app
 
-  # Prepar the certificate for app signing
-  echo $MACOS_CERTIFICATE | base64 --decode > "$TMPDIR/certificate.p12"
+  # Prepare the certificate for app signing when secrets are configured.
+  if [ -n "${MACOS_CERTIFICATE:-}" ]; then
+    echo "$MACOS_CERTIFICATE" | base64 --decode > "$TMPDIR/certificate.p12"
 
-  security create-keychain -p "$MACOS_CI_KEYCHAIN_PWD" build.keychain
-  security default-keychain -s build.keychain
-  security unlock-keychain -p "$MACOS_CI_KEYCHAIN_PWD" build.keychain
-  security import "$TMPDIR/certificate.p12" -k build.keychain -P "$MACOS_CERTIFICATE_PWD" -T /usr/bin/codesign
-  security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$MACOS_CI_KEYCHAIN_PWD" build.keychain
+    security create-keychain -p "$MACOS_CI_KEYCHAIN_PWD" build.keychain
+    security default-keychain -s build.keychain
+    security unlock-keychain -p "$MACOS_CI_KEYCHAIN_PWD" build.keychain
+    security import "$TMPDIR/certificate.p12" -k build.keychain -P "$MACOS_CERTIFICATE_PWD" -T /usr/bin/codesign
+    security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$MACOS_CI_KEYCHAIN_PWD" build.keychain
+  else
+    echo "No MACOS_CERTIFICATE secret configured; using ad-hoc signing."
+  fi
 
   if ! [ -z "${PROD_MACOS_SPECIAL_ENTITLEMENTS_PROFILE_B64:-}" ]; then
     export PROD_MACOS_SPECIAL_ENTITLEMENTS_PROFILE_PATH=$(mktemp)
@@ -60,15 +64,17 @@ if [ -f "$_root_dir/build_finished_$_target_cpu.log" ]; then
   mkdir -p release_asset
   mv "$_file_name" release_asset/
 
-  if [ "$_target_cpu" = "x86_64" ]; then
-    DELTA_ARG="--x86"
-  else
-    DELTA_ARG="--arm"
-  fi
+  if [ -n "${PROD_MACOS_SPARKLE_ED_PUB_KEY:-}" ]; then
+    if [ "$_target_cpu" = "x86_64" ]; then
+      DELTA_ARG="--x86"
+    else
+      DELTA_ARG="--arm"
+    fi
 
-  PATH="$_src_dir/out/Default:$PATH" python3 "$_root_dir/devutils/generate_sparkle_deltas.py" \
-    "$DELTA_ARG" "./release_asset/$_file_name" \
-    --out ./release_asset
+    PATH="$_src_dir/out/Default:$PATH" python3 "$_root_dir/devutils/generate_sparkle_deltas.py" \
+      "$DELTA_ARG" "./release_asset/$_file_name" \
+      --out ./release_asset
+  fi
 
   {
     echo 'deltas<<EOF'
@@ -78,24 +84,24 @@ if [ -f "$_root_dir/build_finished_$_target_cpu.log" ]; then
 
   ls -kahl release_asset/
   du -hs release_asset/
+else
+  gsync --file-system "$_src_dir"
+
+  # Needs to be compressed to stay below GitHub's upload limit
+  tar -C build -c -f - src | zstd -vv -11 -T0 -o build_src.tar.zst
+
+  sha256sum ./build_src.tar.zst | tee ./sums.txt
+
+  mkdir -p upload_part_build
+  mv build_src.tar.zst sums.txt upload_part_build/
+  cp -va ./*.log upload_part_build/
+
+  ls -kahl upload_part_build/
+  du -hs upload_part_build/
 fi
 
-gsync --file-system "$_src_dir"
-
-# Needs to be compressed to stay below GitHub's upload limit 2 GB (?!) 2020-11-24; used to be  5-8GB (?)
-tar -C build -c -f - src | zstd -vv -11 -T0 -o build_src.tar.zst
-
-sha256sum ./build_src.tar.zst | tee ./sums.txt
-
-mkdir -p upload_part_build
-mv build_src.tar.zst sums.txt upload_part_build/
-cp -va ./*.log upload_part_build/
-
-ls -kahl upload_part_build/
-du -hs upload_part_build/
-
-mkdir upload_logs
-mv -vn ./*.log upload_logs/
+mkdir -p upload_logs
+mv -vn ./*.log upload_logs/ || true
 
 ls -kahl upload_logs/
 du -hs upload_logs/

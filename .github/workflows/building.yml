@@ -16,6 +16,10 @@ on:
       os:
         required: true
         type: string
+      low_memory:
+        required: false
+        type: boolean
+        default: false
 
 jobs:
   retrieve-resources:
@@ -49,6 +53,7 @@ jobs:
     with:
       arch: ${{ inputs.arch }}
       os: ${{ inputs.os }}
+      low_memory: ${{ inputs.low_memory }}
 
   build_job_02:
     needs: build_job_01
@@ -58,6 +63,7 @@ jobs:
     with:
       arch: ${{ inputs.arch }}
       os: ${{ inputs.os }}
+      low_memory: ${{ inputs.low_memory }}
       resume: true
 
   build_job_03:
@@ -68,6 +74,7 @@ jobs:
     with:
       arch: ${{ inputs.arch }}
       os: ${{ inputs.os }}
+      low_memory: ${{ inputs.low_memory }}
       resume: true
 
   build_job_04:
@@ -78,6 +85,7 @@ jobs:
     with:
       arch: ${{ inputs.arch }}
       os: ${{ inputs.os }}
+      low_memory: ${{ inputs.low_memory }}
       resume: true
 
   build_job_05:
@@ -88,6 +96,7 @@ jobs:
     with:
       arch: ${{ inputs.arch }}
       os: ${{ inputs.os }}
+      low_memory: ${{ inputs.low_memory }}
       resume: true
 
   build_job_06:
@@ -98,6 +107,7 @@ jobs:
     with:
       arch: ${{ inputs.arch }}
       os: ${{ inputs.os }}
+      low_memory: ${{ inputs.low_memory }}
       resume: true
 
   build_job_07:
@@ -108,6 +118,7 @@ jobs:
     with:
       arch: ${{ inputs.arch }}
       os: ${{ inputs.os }}
+      low_memory: ${{ inputs.low_memory }}
       resume: true
 
   build_job_08:
@@ -118,6 +129,7 @@ jobs:
     with:
       arch: ${{ inputs.arch }}
       os: ${{ inputs.os }}
+      low_memory: ${{ inputs.low_memory }}
       resume: true
 
   build_job_09:
@@ -128,6 +140,7 @@ jobs:
     with:
       arch: ${{ inputs.arch }}
       os: ${{ inputs.os }}
+      low_memory: ${{ inputs.low_memory }}
       resume: true
 
   build_job_10:
@@ -138,4 +151,5 @@ jobs:
     with:
       arch: ${{ inputs.arch }}
       os: ${{ inputs.os }}
+      low_memory: ${{ inputs.low_memory }}
       resume: true

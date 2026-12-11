@@ -1,0 +1,105 @@
+name: UI Compile Check (macOS arm64)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compile-ui:
+    name: Compile modified Sidebar UI targets (arm64)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+      - name: Prepare build environment
+        run: |
+          cp -a .github/scripts/. .
+          sudo rm -rf "$ANDROID_HOME"
+          sudo mdutil -a -i off
+          brew install coreutils quilt zstd --overwrite
+          python3 -m pip install requests Pillow
+          ./github_prepare_xcode.sh
+          brew install llvm@20 --overwrite
+          brew link llvm@20 --force
+      - name: Cache Chromium source
+        uses: actions/cache@v5
+        with:
+          path: build/chromium-source.tar
+          key: >-
+            chromium-source-v1-${{ runner.os }}-${{ runner.arch }}-${{
+              hashFiles(
+                'helium-chromium/chromium_version.txt',
+                'helium-chromium/*.ini',
+                'helium-chromium/pruning.list',
+                'helium-chromium/utils/**',
+                'downloads*.ini',
+                'devutils/shared.sh',
+                '.github/scripts/sanity-check.sh'
+              )
+            }}
+      - name: Prepare patched source and configure GN
+        shell: zsh {0}
+        run: |
+          set -exo pipefail
+          source dev.sh
+          _source_archive="$_root_dir/build/chromium-source.tar"
+          mkdir -p "$_src_dir"
+          if [ -f "$_source_archive" ]; then
+            tar -xf "$_source_archive" -C "$_src_dir"
+          else
+            fetch_sources
+            python3 "$_main_repo/utils/prune_binaries.py" --keep-build-dependencies "$_src_dir" "$_main_repo/pruning.list"
+            tar -cf "$_source_archive" --exclude=.git --exclude=./uc_staging -C "$_src_dir" .
+          fi
+
+          mkdir -p "$_out_dir"
+          write_gn_args "$_arch" dev
+          sed -i '' 's/^symbol_level=1$/symbol_level=0/' "$_out_dir/args.gn"
+
+          he resources
+          python3 "$_main_repo/utils/helium_version.py" \
+            --tree "$_main_repo" --platform-tree "$_root_dir" --chromium-tree "$_src_dir"
+          he merge
+          he push | tee setup.log
+          if grep -q 'offset .* lines' setup.log; then
+            grep -A20 -B20 'offset .* lines' setup.log >&2
+            exit 1
+          fi
+
+          he configure
+      - name: Compile modified UI object files and Settings WebUI
+        run: |
+          set -exo pipefail
+          source ./devutils/shared.sh
+          cd "$_src_dir"
+          SISO_PATH="${SISO_PATH:-$_siso_path}"
+          export SISO_PATH
+          python3 "$_depot_tools_dir/autoninja.py" -C "$_out_dir" \
+            '../../chrome/browser/ui/helium/helium_layout_state_controller.cc^' \
+            '../../chrome/browser/ui/browser_shortcuts/browser_shortcut_metadata.cc^' \
+            '../../chrome/browser/ui/browser_command_controller.cc^' \
+            '../../chrome/browser/ui/layout_constants.cc^' \
+            '../../chrome/browser/ui/navigator/browser_navigator.cc^' \
+            '../../chrome/browser/ui/tabs/tab_metrics_provider.cc^' \
+            '../../chrome/browser/ui/tabs/tab_strip_prefs.cc^' \
+            '../../chrome/browser/ui/tabs/vertical_tab_strip_state_controller_impl.cc^' \
+            '../../chrome/browser/ui/views/frame/browser_frame_view_mac.mm^' \
+            '../../chrome/browser/ui/views/frame/browser_view.cc^' \
+            '../../chrome/browser/ui/views/frame/layout/browser_view_layout_impl.cc^' \
+            '../../chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc^' \
+            '../../chrome/browser/ui/views/frame/system_menu_model_builder.cc^' \
+            '../../chrome/browser/ui/views/frame/system_menu_model_delegate.cc^' \
+            '../../chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc^' \
+            '../../chrome/browser/ui/views/toolbar/toolbar_view.cc^' \
+            '../../chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc^' \
+            chrome/browser/resources/settings:build

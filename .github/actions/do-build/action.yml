@@ -22,10 +22,15 @@ inputs:
     type: string
   PROD_MACOS_SPECIAL_ENTITLEMENTS_PROFILE_B64:
     type: string
+  PROD_MACOS_SPARKLE_ED_PUB_KEY:
+    type: string
   EVS_ACCOUNT_NAME:
     type: string
   EVS_PASSWD:
     type: string
+  LOW_MEMORY_CI:
+    type: string
+    default: '0'
 outputs:
   status:
     value: ${{ steps.build.outputs.status }}
@@ -38,6 +43,9 @@ runs:
         set -o pipefail
         ./github_build.sh '${{ inputs.arch }}' 2>&1 | tee -a github_actions_build_${{ inputs.arch }}.log
       shell: bash
+      env:
+        HELIUM_LOW_MEMORY_CI: ${{ inputs.LOW_MEMORY_CI }}
+        HELIUM_SKIP_CHROMEDRIVER: '1'
 
     - name: Prepare archive of build as artifact
       id: bake
@@ -55,9 +63,11 @@ runs:
         PROD_MACOS_NOTARIZATION_TEAM_ID: ${{ inputs.PROD_MACOS_NOTARIZATION_TEAM_ID }}
         PROD_MACOS_NOTARIZATION_PWD: ${{ inputs.PROD_MACOS_NOTARIZATION_PWD }}
         PROD_MACOS_SPECIAL_ENTITLEMENTS_PROFILE_B64: ${{ inputs.PROD_MACOS_SPECIAL_ENTITLEMENTS_PROFILE_B64 }}
+        PROD_MACOS_SPARKLE_ED_PUB_KEY: ${{ inputs.PROD_MACOS_SPARKLE_ED_PUB_KEY }}
         EVS_ACCOUNT_NAME: ${{ inputs.EVS_ACCOUNT_NAME }}
         EVS_PASSWD: ${{ inputs.EVS_PASSWD }}
     - name: Upload part build artifact
+      if: ${{ steps.build.outputs.status != 'finished' }}
       uses: actions/upload-artifact@v4
       with:
         name: github_build_artifact_${{ inputs.arch }}

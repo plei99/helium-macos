@@ -24,24 +24,36 @@ if [ -f $_root_dir/announcements.md ]; then
     printf '### Release Assets Info %s\n\n' | tee -a ./github_release_note.md
 fi
 
-cat $_arm64_hash_name | tee -a ./github_release_note.md
-printf '\n' | tee -a ./github_release_note.md
-cat $_x64_hash_name | tee -a ./github_release_note.md
+if [ -f "$_arm64_hash_name" ]; then
+  cat "$_arm64_hash_name" | tee -a ./github_release_note.md
+  printf '\n' | tee -a ./github_release_note.md
+fi
+if [ -f "$_x64_hash_name" ]; then
+  cat "$_x64_hash_name" | tee -a ./github_release_note.md
+  printf '\n' | tee -a ./github_release_note.md
+fi
 
 submodule_commit_at() {
     git ls-tree "$1" helium-chromium | awk '{print $3}'
 }
 
-last_tag=$(git describe --tags --abbrev=0)
-commit_then=$(submodule_commit_at "$last_tag")
-commit_now=$(submodule_commit_at HEAD)
+last_tag=$(git describe --tags --abbrev=0 2>/dev/null || true)
+if [ -n "$last_tag" ]; then
+  commit_then=$(submodule_commit_at "$last_tag")
+  commit_now=$(submodule_commit_at HEAD)
+
+  {
+    printf 'Changes since last build:\n### helium-macos\n```\n'
+    git log --oneline "$last_tag..HEAD"
+    printf '```\n\n### helium-chromium\n```\n'
+    if [ -n "$commit_then" ] && [ -n "$commit_now" ]; then
+      git -C helium-chromium log --oneline "$commit_then..$commit_now" || true
+    fi
+    printf '```\n\n---\n\n'
+  } | tee -a ./github_release_note.md
+fi
 
 {
-  printf 'Changes since last build:\n### helium-macos\n```\n'
-  git log --oneline "$last_tag..HEAD"
-  printf '```\n\n### helium-chromium\n```\n'
-  git -C helium-chromium log --oneline "$commit_then..$commit_now"
-  printf '```\n\n---\n\n'
   printf 'See [this GitHub Actions Run](%s) for the [Workflow file](%s/workflow) used '
-  printf 'as well as the build logs and artifacts\n' "$_gh_run_href" "$_gh_run_href" 
+  printf 'as well as the build logs and artifacts\n' "$_gh_run_href" "$_gh_run_href"
 } | tee -a ./github_release_note.md

@@ -1,6 +1,12 @@
 #!/bin/bash -eux
 
 BASE_XCODE_PATH=/Applications/Xcode_26.5.app
+if [ ! -e "$BASE_XCODE_PATH" ]; then
+  BASE_XCODE_PATH="$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -n 1 || true)"
+fi
+if [ -z "$BASE_XCODE_PATH" ] || [ ! -e "$BASE_XCODE_PATH" ]; then
+  BASE_XCODE_PATH=/Applications/Xcode.app
+fi
 TARGET_XCODE_PATH=/Applications/Xcode_26.app
 
 REAL_XCODE_PATH="$(readlink -f "$BASE_XCODE_PATH")"
