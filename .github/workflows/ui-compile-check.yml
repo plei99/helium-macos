@@ -102,4 +102,4 @@ jobs:
             '../../chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc^' \
             '../../chrome/browser/ui/views/toolbar/toolbar_view.cc^' \
             '../../chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc^' \
-            chrome/browser/resources/settings:build
+            chrome/browser/resources/settings:build_ts
