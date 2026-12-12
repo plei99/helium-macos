@@ -17,6 +17,6 @@ app="$mount_dir/Helium Sidebar.app"
 info="$app/Contents/Info.plist"
 [[ $(plutil -extract CFBundleShortVersionString raw "$info") == "$version" ]]
 [[ $(plutil -extract CFBundleIdentifier raw "$info") == net.imput.helium.sidebar ]]
-lipo -verify_arch "$arch" "$app/Contents/MacOS/Helium Sidebar"
-lipo -verify_arch "$arch" "$app/Contents/Frameworks/Helium Sidebar Framework.framework/Helium Sidebar Framework"
+lipo "$app/Contents/MacOS/Helium Sidebar" -verify_arch "$arch"
+lipo "$app/Contents/Frameworks/Helium Sidebar Framework.framework/Helium Sidebar Framework" -verify_arch "$arch"
 codesign --verify --deep --verbose=1 "$app"
