@@ -102,6 +102,7 @@ jobs:
             '../../chrome/browser/ui/tabs/tab_strip_prefs.cc^' \
             '../../chrome/browser/ui/tabs/vertical_tab_strip_state_controller_impl.cc^' \
             '../../chrome/browser/ui/views/frame/browser_frame_view_mac.mm^' \
+            '../../chrome/browser/ui/views/frame/browser_native_widget_mac.mm^' \
             '../../chrome/browser/ui/views/frame/browser_view.cc^' \
             '../../chrome/browser/ui/views/frame/layout/browser_view_layout_impl.cc^' \
             '../../chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc^' \
@@ -109,6 +110,7 @@ jobs:
             '../../chrome/browser/ui/views/frame/system_menu_model_delegate.cc^' \
             '../../chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc^' \
             '../../chrome/browser/ui/views/toolbar/toolbar_view.cc^' \
+            '../../chrome/browser/ui/webui/webui_toolbar/webui_toolbar_layout_css_helper.cc^' \
             '../../chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc^' \
             chrome:chrome_app_plist \
             chrome:chrome_helper_plist \
