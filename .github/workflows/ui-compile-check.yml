@@ -85,6 +85,9 @@ jobs:
           SISO_PATH="${SISO_PATH:-$_siso_path}"
           export SISO_PATH
           python3 "$_depot_tools_dir/autoninja.py" -C "$_out_dir" \
+            '../../chrome/app/chrome_crash_reporter_client.cc^' \
+            '../../chrome/common/chrome_paths_mac.mm^' \
+            '../../components/os_crypt/common/keychain_password_mac.mm^' \
             '../../chrome/browser/ui/helium/helium_layout_state_controller.cc^' \
             '../../chrome/browser/ui/browser_shortcuts/browser_shortcut_metadata.cc^' \
             '../../chrome/browser/ui/browser_command_controller.cc^' \
@@ -102,4 +105,7 @@ jobs:
             '../../chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc^' \
             '../../chrome/browser/ui/views/toolbar/toolbar_view.cc^' \
             '../../chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc^' \
+            chrome:chrome_app_plist \
+            chrome:chrome_helper_plist \
+            chrome/installer/mac:sign_config \
             chrome/browser/resources/settings:build_ts

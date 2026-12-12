@@ -130,13 +130,13 @@ ___helium_build() {
 }
 
 ___helium_run() {
-    local profile="$HOME/Library/Application Support/net.imput.helium.dev"
+    local profile="$HOME/Library/Application Support/net.imput.helium.sidebar.dev"
     # .git is a file in linked worktrees, and a directory in the main checkout
     if [ -f "$_root_dir/.git" ]; then
         profile="$profile.wt/${_root_dir#*.wt/}"
     fi
 
-    "$_out_dir/Helium.app/Contents/MacOS/Helium" \
+    "$_out_dir/Helium Sidebar.app/Contents/MacOS/Helium Sidebar" \
     --user-data-dir="$profile" \
     --enable-ui-devtools \
     --use-mock-keychain \
