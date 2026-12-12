@@ -53,7 +53,5 @@ if [ -n "$last_tag" ]; then
   } | tee -a ./github_release_note.md
 fi
 
-{
-  printf 'See [this GitHub Actions Run](%s) for the [Workflow file](%s/workflow) used '
-  printf 'as well as the build logs and artifacts\n' "$_gh_run_href" "$_gh_run_href"
-} | tee -a ./github_release_note.md
+printf '[Build logs and artifacts](%s) · [Workflow](%s/workflow)\n' \
+  "$_gh_run_href" "$_gh_run_href" | tee -a ./github_release_note.md

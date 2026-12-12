@@ -109,6 +109,7 @@ jobs:
             '../../chrome/browser/ui/views/frame/system_menu_model_builder.cc^' \
             '../../chrome/browser/ui/views/frame/system_menu_model_delegate.cc^' \
             '../../chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc^' \
+            '../../chrome/browser/ui/views/omnibox/omnibox_view_views.cc^' \
             '../../chrome/browser/ui/views/toolbar/toolbar_view.cc^' \
             '../../chrome/browser/ui/webui/webui_toolbar/webui_toolbar_layout_css_helper.cc^' \
             '../../chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc^' \

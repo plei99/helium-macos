@@ -122,12 +122,23 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: ${{ steps.bake.outputs.arm64_file_name }}
+      - name: Verify release disk images
+        shell: bash
+        env:
+          VERSION: ${{ steps.bake.outputs.release_tag_version }}
+          ARCHES: ${{ inputs.arches }}
+        run: |
+          set -euo pipefail
+          for arch in ${ARCHES//+/ }; do
+            bash .github/scripts/github_verify_release.sh "$VERSION" "$arch"
+          done
       - name: Generate release note
         run: ./github_generate_release_note.sh | tee -a github_actions_release.log
       - name: Release Helium binaries
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.bake.outputs.release_tag_version }}
+          target_commitish: ${{ github.sha }}
           name: Helium Sidebar ${{ steps.bake.outputs.release_name }}
           prerelease: true
           body_path: ./github_release_note.md
