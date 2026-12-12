@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      runner:
+        required: false
+        description: "Runner label (depot-macos-latest or macos-latest)"
+        default: "depot-macos-latest"
 
 permissions:
   contents: read
@@ -12,7 +17,7 @@ permissions:
 jobs:
   compile-ui:
     name: Compile modified Sidebar UI targets (arm64)
-    runs-on: macos-latest
+    runs-on: ${{ inputs.runner || 'macos-latest' }}
     steps:
       - uses: actions/checkout@v4
         with:
